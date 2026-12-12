@@ -12,6 +12,21 @@ jobs:
     defaults:
       run:
         working-directory: ${{ matrix.package }}
+    # Throwaway Postgres for the server's DB tests; the client job ignores it.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: pw
+          POSTGRES_DB: cotest_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:pw@localhost:5432/cotest_ci
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
