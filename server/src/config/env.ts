@@ -4,6 +4,10 @@ import { z } from "zod";
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(4000),
+  // Optional until T3 needs it; db/client.ts throws a clear error if it is used while unset.
+  DATABASE_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
+  // Hosted Postgres (Supabase) needs TLS; local and CI Postgres do not.
+  DATABASE_SSL: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
 });
 
 export const env = schema.parse(process.env);
