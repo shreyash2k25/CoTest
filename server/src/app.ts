@@ -1,9 +1,22 @@
+import cookieParser from "cookie-parser";
 import express from "express";
+import type { Db } from "./db/types.js";
+import { errorHandler } from "./middleware/error.js";
+import { createAdminRouter } from "./modules/admin/routes.js";
+import { createAuthRouter } from "./modules/auth/routes.js";
 
-// App is exported without listen() so tests can call it directly.
-export const app = express();
-app.use(express.json());
+// Built from a factory so tests can inject a schema-scoped database connection.
+export function createApp(db: Db) {
+  const app = express();
+  app.use(express.json());
+  app.use(cookieParser());
 
-app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok" });
-});
+  app.get("/api/health", (_req, res) => {
+    res.json({ status: "ok" });
+  });
+  app.use("/api/auth", createAuthRouter(db));
+  app.use("/api/admin", createAdminRouter(db));
+
+  app.use(errorHandler);
+  return app;
+}

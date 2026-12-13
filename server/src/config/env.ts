@@ -7,6 +7,8 @@ const schema = z.object({
   // Optional until T3 needs it; db/client.ts throws a clear error if it is used while unset.
   DATABASE_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
   // Hosted Postgres (Supabase) needs TLS; local and CI Postgres do not.
+  // Signs login cookies. Generate: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+  JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
   DATABASE_SSL: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
 });
 

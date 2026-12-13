@@ -1,4 +1,5 @@
-import { app } from "./app.js";
+import { createApp } from "./app.js";
 import { env } from "./config/env.js";
+import { getPool } from "./db/client.js";
 
-app.listen(env.PORT, () => console.log(`server listening on :${env.PORT}`));
+createApp(getPool()).listen(env.PORT, () => console.log(`server listening on :${env.PORT}`));
