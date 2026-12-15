@@ -1,0 +1,39 @@
+:root {
+  --bg: #f6f7f9;
+  --surface: #fff;
+  --text: #1c1f26;
+  --muted: #667085;
+  --border: #d0d5dd;
+  --primary: #5b3df5;
+  --primary-hover: #4a2fd6;
+  --danger: #c0262d;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
+h1 { margin-top: 0; font-size: 1.5rem; }
+.muted { color: var(--muted); }
+.center { text-align: center; padding: 2rem; }
+
+.topbar { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1rem; background: var(--surface); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.topbar nav { display: flex; gap: 0.25rem; }
+.topbar nav a { padding: 0.35rem 0.75rem; border-radius: 6px; color: var(--text); text-decoration: none; }
+.topbar nav a:hover { background: var(--bg); }
+.topbar nav a.active { background: #ece8ff; color: var(--primary); font-weight: 600; }
+.spacer { flex: 1; }
+.page { max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem; }
+
+.login { min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
+.card { width: 100%; max-width: 360px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; display: flex; flex-direction: column; gap: 0.35rem; }
+label { font-size: 0.875rem; font-weight: 600; margin-top: 0.5rem; }
+input { padding: 0.6rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+input:hover { border-color: #98a2b3; }
+input:focus-visible, .btn:focus-visible, .topbar nav a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+input[aria-invalid="true"] { border-color: var(--danger); }
+.field-error, .form-error { color: var(--danger); font-size: 0.85rem; margin: 0; }
+
+.btn { margin-top: 0.75rem; padding: 0.6rem 1rem; border: 0; border-radius: 6px; background: var(--primary); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.btn:hover:not(:disabled) { background: var(--primary-hover); }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-secondary { margin: 0; background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover:not(:disabled) { background: var(--bg); }
