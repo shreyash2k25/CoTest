@@ -1,4 +1,5 @@
 import cookieParser from "cookie-parser";
+import { env } from "./config/env.js";
 import express from "express";
 import type { Db } from "./db/types.js";
 import { errorHandler } from "./middleware/error.js";
@@ -6,7 +7,7 @@ import { createAdminRouter } from "./modules/admin/routes.js";
 import { createAuthRouter } from "./modules/auth/routes.js";
 
 // Built from a factory so tests can inject a schema-scoped database connection.
-export function createApp(db: Db) {
+export function createApp(db: Db, options: { allowRegistration?: boolean } = {}) {
   const app = express();
   app.use(express.json());
   app.use(cookieParser());
@@ -14,7 +15,7 @@ export function createApp(db: Db) {
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok" });
   });
-  app.use("/api/auth", createAuthRouter(db));
+  app.use("/api/auth", createAuthRouter(db, options.allowRegistration ?? env.ALLOW_REGISTRATION));
   app.use("/api/admin", createAdminRouter(db));
 
   app.use(errorHandler);

@@ -9,6 +9,8 @@ const schema = z.object({
   // Hosted Postgres (Supabase) needs TLS; local and CI Postgres do not.
   // Signs login cookies. Generate: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
+  // Public sign-up is off by default: accounts are created with `npm run create-user`.
+  ALLOW_REGISTRATION: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   DATABASE_SSL: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
 });
 

@@ -10,7 +10,7 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm test && npm run build",
     "migrate": "tsx --env-file=.env src/db/migrate-cli.ts",
-    "seed:admin": "tsx --env-file=.env src/modules/auth/seed-admin-cli.ts"
+    "create-user": "tsx --env-file=.env src/modules/auth/create-user-cli.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
