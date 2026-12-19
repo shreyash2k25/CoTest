@@ -10,8 +10,10 @@ const COST = env.NODE_ENV === "test" ? 4 : 10;
 // Compared against when the email is unknown, so login timing does not reveal which emails exist.
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", COST);
 
+export const hashPassword = (password: string) => bcrypt.hash(password, COST);
+
 export async function register(db: Db, email: string, password: string): Promise<AuthUser> {
-  const hash = await bcrypt.hash(password, COST);
+  const hash = await hashPassword(password);
   try {
     // Role is never taken from input: new accounts are always 'user' (column default).
     const { rows } = await db.query("insert into users (email, password_hash) values ($1, $2) returning id, email, role", [

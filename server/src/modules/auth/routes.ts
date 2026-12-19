@@ -1,7 +1,8 @@
-import { Router, type Response } from "express";
+import { Router, type RequestHandler, type Response } from "express";
 import { rateLimit } from "express-rate-limit";
 import { env } from "../../config/env.js";
 import type { Db } from "../../db/types.js";
+import { HttpError } from "../../errors.js";
 import { COOKIE_NAME, requireAuth } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { loginSchema, registerSchema } from "./schema.js";
@@ -16,7 +17,7 @@ const cookieOptions = {
 
 const startSession = (res: Response, user: AuthUser) => res.cookie(COOKIE_NAME, signToken(user), cookieOptions);
 
-export function createAuthRouter(db: Db) {
+export function createAuthRouter(db: Db, allowRegistration: boolean) {
   const router = Router();
   // Brute-force guard on credential endpoints. shortcut: per-IP, in-memory; fine for a single instance.
   const limiter = rateLimit({
@@ -26,7 +27,13 @@ export function createAuthRouter(db: Db) {
     legacyHeaders: false,
   });
 
-  router.post("/register", limiter, validate(registerSchema), async (req, res) => {
+  // Checked before validation so a closed endpoint reveals nothing about its input rules.
+  const registrationGate: RequestHandler = (_req, _res, next) => {
+    if (!allowRegistration) throw new HttpError(403, "Registration is disabled");
+    next();
+  };
+
+  router.post("/register", registrationGate, limiter, validate(registerSchema), async (req, res) => {
     const user = await register(db, req.body.email, req.body.password);
     startSession(res, user).status(201).json(user);
   });

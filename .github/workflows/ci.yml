@@ -35,4 +35,8 @@ jobs:
           cache: npm
           cache-dependency-path: ${{ matrix.package }}/package-lock.json
       - run: npm ci
+      # The crawler tests drive a real Chromium.
+      - name: Install Playwright browser
+        if: matrix.package == 'server'
+        run: npx playwright install --with-deps chromium
       - run: npm run check

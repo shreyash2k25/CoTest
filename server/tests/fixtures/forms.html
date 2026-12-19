@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+  <head><title>Fixture forms</title></head>
+  <body>
+    <h1>Fixture</h1>
+    <input name="outside" type="text" />
+    <form id="login" action="/login" method="post">
+      <label for="email">Email address</label>
+      <input id="email" name="email" type="email" required placeholder="you@example.com" />
+      <label>Password <input name="password" type="password" required minlength="8" maxlength="64" /></label>
+      <input type="checkbox" name="remember" value="yes" id="remember" /><label for="remember">Remember me</label>
+      <input type="hidden" name="csrf" value="x" />
+      <button type="submit">Sign in</button>
+    </form>
+    <form id="profile" method="get" action="/profile">
+      <label for="age">Age</label>
+      <input id="age" name="age" type="number" min="18" max="120" />
+      <label for="country">Country</label>
+      <select id="country" name="country">
+        <option value="">Choose</option>
+        <option value="np">Nepal</option>
+        <option value="in">India</option>
+      </select>
+      <textarea name="bio" aria-label="Short bio" maxlength="500"></textarea>
+      <input type="radio" name="plan" value="free" />
+      <input type="radio" name="plan" value="pro" />
+      <input type="submit" value="Save" />
+    </form>
+  </body>
+</html>

@@ -12,9 +12,19 @@ describe.skipIf(!hasDb)("auth", () => {
 
   beforeAll(async () => {
     ({ db, teardown } = await setupTestDb());
-    app = createApp(db);
+    app = createApp(db, { allowRegistration: true });
   });
   afterAll(() => teardown());
+
+  it("register is refused with 403 when registration is disabled, before validation", async () => {
+    const closed = createApp(db, { allowRegistration: false });
+    const valid = await request(closed).post("/api/auth/register").send({ email: "new@example.com", password: "password123" });
+    const invalid = await request(closed).post("/api/auth/register").send({});
+    expect(valid.status).toBe(403);
+    expect(invalid.status).toBe(403);
+    const { rows } = await db.query("select 1 from users where email = 'new@example.com'");
+    expect(rows).toHaveLength(0);
+  });
 
   const creds = { email: "tester@example.com", password: "correct-horse" };
 
