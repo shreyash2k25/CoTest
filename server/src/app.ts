@@ -5,9 +5,10 @@ import type { Db } from "./db/types.js";
 import { errorHandler } from "./middleware/error.js";
 import { createAdminRouter } from "./modules/admin/routes.js";
 import { createAuthRouter } from "./modules/auth/routes.js";
+import { createCrawlerRouter } from "./modules/crawler/routes.js";
 
 // Built from a factory so tests can inject a schema-scoped database connection.
-export function createApp(db: Db, options: { allowRegistration?: boolean } = {}) {
+export function createApp(db: Db, options: { allowRegistration?: boolean; allowPrivateCrawl?: boolean } = {}) {
   const app = express();
   app.use(express.json());
   app.use(cookieParser());
@@ -17,6 +18,7 @@ export function createApp(db: Db, options: { allowRegistration?: boolean } = {})
   });
   app.use("/api/auth", createAuthRouter(db, options.allowRegistration ?? env.ALLOW_REGISTRATION));
   app.use("/api/admin", createAdminRouter(db));
+  app.use("/api/crawls", createCrawlerRouter(db, { allowPrivate: options.allowPrivateCrawl ?? env.ALLOW_PRIVATE_CRAWL }));
 
   app.use(errorHandler);
   return app;
