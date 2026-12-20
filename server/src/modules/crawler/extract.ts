@@ -6,6 +6,16 @@ export const EXTRACT_FORMS_SCRIPT = `(() => {
     const n = Number(v);
     return v !== null && v !== "" && Number.isInteger(n) && n >= 0 && n <= 2147483647 ? n : null;
   };
+  // A label can wrap its control (<label>Country <select>...</select></label>). We keep only the label's own
+  // words, and report exact=false when the control added text (options), because getByLabel(exact) then no longer matches.
+  const labelOf = (el) => {
+    const l = el.labels && el.labels[0];
+    if (!l) return { text: null, exact: true };
+    const copy = l.cloneNode(true);
+    copy.querySelectorAll("input, select, textarea, button").forEach((n) => n.remove());
+    const cleaned = text(copy.textContent);
+    return { text: cleaned, exact: cleaned === text(l.textContent) };
+  };
   return Array.from(document.querySelectorAll("form")).map((form, formIndex) => ({
     formIndex,
     domId: form.id || null,
@@ -17,8 +27,9 @@ export const EXTRACT_FORMS_SCRIPT = `(() => {
         const tag = el.tagName.toLowerCase();
         const type = tag === "select" ? "select" : tag === "textarea" ? "textarea" : el.type || null;
         const isButton = tag === "button" || (tag === "input" && ["submit", "button", "reset", "image"].includes(el.type));
+        const own = labelOf(el);
         const label =
-          text(el.labels && el.labels[0] && el.labels[0].textContent) ||
+          own.text ||
           text(el.getAttribute("aria-label")) ||
           (isButton ? text(tag === "button" ? el.textContent : el.value) : null);
         return {
@@ -27,6 +38,7 @@ export const EXTRACT_FORMS_SCRIPT = `(() => {
           name: el.getAttribute("name"),
           domId: el.id || null,
           label,
+          labelExact: own.text ? own.exact : true,
           placeholder: el.getAttribute("placeholder"),
           value: el.getAttribute("value"),
           required: Boolean(el.required),
@@ -47,6 +59,8 @@ export type ExtractedField = {
   name: string | null;
   domId: string | null;
   label: string | null;
+  // False when the label wraps a control whose own text (e.g. <option>s) is part of the label's text.
+  labelExact: boolean;
   placeholder: string | null;
   value: string | null;
   required: boolean;

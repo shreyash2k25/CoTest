@@ -3,6 +3,7 @@ import { env } from "../../config/env.js";
 import type { Db } from "../../db/types.js";
 import { HttpError } from "../../errors.js";
 import type { AuthUser } from "../auth/service.js";
+import { classifyForm, type Classification } from "./classify.js";
 import { EXTRACT_FORMS_SCRIPT, type ExtractedField, type ExtractedForm } from "./extract.js";
 import { assertPublicUrl, defaultResolver, type Resolver } from "./ssrf.js";
 
@@ -96,17 +97,20 @@ async function savePage(db: Db, crawlId: string, page: Page, depth: number) {
 const FIELD_COLUMNS = [
   "form_id", "position", "tag", "type", "name", "dom_id", "label", "placeholder",
   "value", "required", "minlength", "maxlength", "min", "max", "pattern", "options",
+  "kind", "locator", "confidence",
 ];
 
 // One multi-row INSERT per form: fewer round trips to a remote database.
 async function insertFields(db: Db, formId: string, fields: ExtractedField[]) {
   if (fields.length === 0) return;
+  const classes: Classification[] = classifyForm(fields);
   const params: unknown[] = [];
   const tuples = fields.map((f, i) => {
     params.push(
       formId, i, f.tag, clean(f.type, 50), clean(f.name), clean(f.domId), clean(f.label), clean(f.placeholder),
       clean(f.value), f.required, f.minlength, f.maxlength, clean(f.min, 50), clean(f.max, 50), clean(f.pattern),
       f.options ? JSON.stringify(f.options.slice(0, 200).map((o) => ({ value: clean(o.value), label: clean(o.label) }))) : null,
+      classes[i].kind, classes[i].locator ? JSON.stringify(classes[i].locator) : null, classes[i].confidence,
     );
     return `(${FIELD_COLUMNS.map((_, j) => `$${i * FIELD_COLUMNS.length + j + 1}`).join(", ")})`;
   });
@@ -141,7 +145,8 @@ export async function getCrawl(db: Db, id: string, user: AuthUser) {
     ? (
         await db.query(
           `select id, form_id as "formId", position, tag, type, name, dom_id as "domId", label, placeholder, value,
-                  required, minlength as "minLength", maxlength as "maxLength", min, max, pattern, options
+                  required, minlength as "minLength", maxlength as "maxLength", min, max, pattern, options,
+                  kind, locator, confidence
            from fields where form_id = any($1::uuid[]) order by position`,
           [forms.map((f) => f.id)],
         )

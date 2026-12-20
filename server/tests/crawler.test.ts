@@ -3,6 +3,7 @@ import { chromium } from "playwright";
 import type { PoolClient } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
+import { resolveLocator } from "../src/modules/crawler/locator.js";
 import { loginAs } from "./helpers/auth.js";
 import { startFixtureServer } from "./helpers/fixtureServer.js";
 import { hasDb, setupTestDb } from "./helpers/testDb.js";
@@ -27,7 +28,7 @@ describe.skipIf(!hasDb)("crawler", () => {
 
   beforeAll(async () => {
     ({ db, teardown } = await setupTestDb());
-      app = createApp(db, { allowPrivateCrawl: false }); // default settings: private addresses blocked
+        app = createApp(db, { allowPrivateCrawl: false });; // default settings: private addresses blocked
   });
   afterAll(() => teardown());
 
@@ -108,7 +109,56 @@ describe.skipIf(!hasDb)("crawler", () => {
       expect(save).toMatchObject({ type: "submit", label: "Save" });
     }, 60_000);
 
-    it("finishes with zero forms for a page that has none", async () => {
+    // Opens the page in a browser and checks that every stored locator finds exactly one element in its form.
+  async function expectLocatorsResolve(path: string, crawlForms: { domId: string; fields: { locator: never }[] }[]) {
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || undefined });
+    try {
+      const page = await browser.newPage();
+      await page.goto(`${fixtures.base}/${path}`);
+      for (const form of crawlForms) {
+        const scope = page.locator(`form#${form.domId}`);
+        for (const f of form.fields.filter((x) => x.locator)) {
+          expect(await resolveLocator(scope, f.locator).count(), JSON.stringify(f.locator)).toBe(1);
+        }
+      }
+    } finally {
+      await browser.close();
+    }
+  }
+
+  it("classifies fields (kind, locator, confidence) and every locator finds exactly one element", async () => {
+    const start = await agent.post("/api/crawls").send({ url: `${fixtures.base}/classify.html` });
+    const crawl = await waitForCrawl(agent, start.body.id);
+    expect(crawl.status).toBe("done");
+
+    const [form] = crawl.pages[0].forms;
+    type F = { name: string | null; kind: string; locator: { by: string } | null; confidence: string; label: string | null };
+    expect(form.fields.map((f: F) => `${f.name ?? "-"}:${f.kind}:${f.locator?.by ?? "none"}:${f.confidence}`)).toEqual([
+      "user_email:email:label:medium", // text box that is an email by its name
+      "phone:tel:label:medium",
+      "country:select:css:medium", // wrapped <select>: its option text is part of the label, so label matching is unsafe
+      "home:text:css:medium", // label "Address" appears twice, so it falls back to the id
+      "work:text:css:medium",
+      "nickname:text:placeholder:high",
+      "token:text:css:medium",
+      "-:text:none:low", // no label, placeholder, id or name: cannot be targeted
+      "-:submit:role:high",
+    ]);
+    expect(form.fields[2].label).toBe("Country"); // the wrapped <select>'s option text is not part of the label
+    await expectLocatorsResolve("classify.html", [form]);
+  }, 60_000);
+
+  it("locators for the forms.html fixture also resolve to exactly one element", async () => {
+    const start = await agent.post("/api/crawls").send({ url: `${fixtures.base}/forms.html` });
+    const crawl = await waitForCrawl(agent, start.body.id);
+    const forms = crawl.pages[0].forms;
+    expect(forms[1].fields.map((f: { kind: string; confidence: string }) => `${f.kind}:${f.confidence}`)).toEqual([
+      "number:high", "select:high", "textarea:high", "radio:medium", "radio:medium", "submit:high",
+    ]);
+    await expectLocatorsResolve("forms.html", forms);
+  }, 60_000);
+
+  it("finishes with zero forms for a page that has none", async () => {
       const start = await agent.post("/api/crawls").send({ url: `${fixtures.base}/plain.html` });
       const crawl = await waitForCrawl(agent, start.body.id);
       expect(crawl.status).toBe("done");

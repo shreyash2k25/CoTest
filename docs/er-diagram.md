@@ -59,5 +59,8 @@ erDiagram
     text max
     text pattern
     jsonb options
+    text kind "email, password, number, select, ..."
+    jsonb locator "how to find it: label, placeholder, role or css"
+    text confidence "high | medium | low"
   }
 ```
