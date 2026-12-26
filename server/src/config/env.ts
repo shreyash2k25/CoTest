@@ -18,6 +18,9 @@ const schema = z.object({
   // Use an already-installed Chromium instead of Playwright's own download (Docker/hosting).
   CHROMIUM_EXECUTABLE_PATH: z.preprocess(emptyToUndefined, z.string().optional()),
   DATABASE_SSL: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+  // Optional: LLM generation (Groq) returns 503 when unset; rule-based generation still works without it.
+  GROQ_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+  GROQ_MODEL: z.preprocess(emptyToUndefined, z.string().default("openai/gpt-oss-120b")),
 });
 
 export const env = schema.parse(process.env);

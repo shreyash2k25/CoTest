@@ -82,7 +82,7 @@ describe.skipIf(!hasDb)("generation API", () => {
     const admin = await loginAs(app, db, "root2@example.com", "admin");
     const formId = await seedForm(db, owner.userId, loginForm());
 
-    expect((await owner.agent.post(`/api/forms/${formId}/generate`).send({ method: "llm" })).status).toBe(400);
+    expect((await owner.agent.post(`/api/forms/${formId}/generate`).send({ method: "magic" })).status).toBe(400);
     expect((await owner.agent.post(`/api/forms/${formId}/generate`).send({})).status).toBe(400);
     expect((await other.agent.post(`/api/forms/${formId}/generate`).send({ method: "rule" })).status).toBe(404);
     expect((await other.agent.get(`/api/forms/${formId}/tests`)).status).toBe(404);
