@@ -3,6 +3,7 @@ import Layout from "./components/Layout";
 import RequireAuth from "./components/RequireAuth";
 import { AuthProvider } from "./hooks/useAuth";
 import Admin from "./pages/Admin";
+import Crawl from "./pages/Crawl";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Overview from "./pages/Overview";
@@ -18,6 +19,7 @@ export default function App() {
         <Route element={<RequireAuth />}>
           <Route element={<Layout />}>
             <Route path="overview" element={<Overview />} />
+            <Route path="crawl" element={<Crawl />} />
             <Route path="review" element={<ReviewQueue />} />
             <Route element={<RequireAuth role="admin" />}>
               <Route path="admin" element={<Admin />} />

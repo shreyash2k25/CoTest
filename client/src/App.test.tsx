@@ -69,6 +69,117 @@ describe("route guard", () => {
   });
 });
 
+describe("crawl and generate", () => {
+  it("validates URL on client before calling the API", async () => {
+    const fetchMock = mockApi({ "GET /api/auth/me": { body: user } });
+    renderApp("/crawl");
+    await screen.findByRole("heading", { name: "Crawl & Generate" });
+
+    fireEvent.change(screen.getByLabelText("Target URL"), { target: { value: "not-a-url" } });
+    fireEvent.click(screen.getByRole("button", { name: "Start Crawl" }));
+    expect(screen.getByRole("alert").textContent).toBe("Enter a valid http:// or https:// URL");
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/api/crawls"))).toBe(false);
+  });
+
+  it("crawls a URL, shows fields, and generates AI test cases", async () => {
+    mockApi({
+      "GET /api/auth/me": { body: user },
+      "POST /api/crawls": { status: 202, body: { id: "c1", status: "running" } },
+      "GET /api/crawls/c1": {
+        body: {
+          id: "c1",
+          userId: "1",
+          startUrl: "http://localhost:5173/demo-forms.html",
+          status: "done",
+          error: null,
+          createdAt: "2026-12-26T00:00:00Z",
+          finishedAt: "2026-12-26T00:00:01Z",
+          pages: [
+            {
+              id: "p1",
+              url: "http://localhost:5173/demo-forms.html",
+              title: "CoTest Demo Application",
+              depth: 0,
+              forms: [
+                {
+                  id: "form-1",
+                  pageId: "p1",
+                  formIndex: 0,
+                  domId: "login",
+                  action: "/login",
+                  method: "post",
+                  fields: [
+                    {
+                      id: "f1",
+                      position: 0,
+                      tag: "input",
+                      type: "email",
+                      name: "email",
+                      domId: "email",
+                      label: "Email address",
+                      placeholder: "you@example.com",
+                      value: null,
+                      required: true,
+                      minLength: null,
+                      maxLength: null,
+                      min: null,
+                      max: null,
+                      pattern: null,
+                      options: null,
+                      kind: "email",
+                      locator: { by: "label", value: "Email address", exact: true },
+                      confidence: "low",
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+      "POST /api/forms/form-1/generate": {
+        status: 201,
+        body: { runId: "r1", method: "llm", status: "ok", created: 1, invalid: 0, skipped: [], model: "openai/gpt-oss-120b", durationMs: 1200 },
+      },
+      "GET /api/forms/form-1/tests": {
+        body: {
+          runs: [{ id: "r1", method: "llm", status: "ok", error: null, model: "openai/gpt-oss-120b", durationMs: 1200, skipped: [], createdAt: "2026-12-26T00:00:02Z" }],
+          cases: [
+            {
+              id: "tc1",
+              runId: "r1",
+              position: 0,
+              source: "llm",
+              category: "required",
+              description: "Rejects empty email",
+              steps: [{ locator: { by: "label", value: "Email address", exact: true }, action: "fill", input: "" }],
+              expected: { type: "validation_error" },
+              valid: true,
+              status: "pending",
+            },
+          ],
+        },
+      },
+    });
+
+    renderApp("/crawl");
+    await screen.findByRole("heading", { name: "Crawl & Generate" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Use demo HTML (/demo-forms.html)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start Crawl" }));
+
+    expect(await screen.findByText("CoTest Demo Application")).toBeTruthy();
+    expect(screen.getByText("low confidence")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Generate with AI (Groq)" }));
+    expect(await screen.findByText("Rejects empty email")).toBeTruthy();
+    expect(screen.getAllByText("AI · LLM").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("pending")).toBeTruthy();
+    expect(screen.getByText("Valid")).toBeTruthy();
+    expect(screen.getByText("Run #1")).toBeTruthy();
+  });
+});
+
 describe("review queue", () => {
   it("opens a case drawer, approves it, and enables Run Approved", async () => {
     mockApi({ "GET /api/auth/me": { body: user } });

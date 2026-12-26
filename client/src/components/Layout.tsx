@@ -17,6 +17,7 @@ export default function Layout() {
           <NavLink to="/overview" end>
             Dashboard
           </NavLink>
+          <NavLink to="/crawl">Crawl &amp; Generate</NavLink>
           <NavLink to="/review">Review Queue</NavLink>
           {user?.role === "admin" && <NavLink to="/admin">Admin</NavLink>}
         </nav>
