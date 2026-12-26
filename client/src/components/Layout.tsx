@@ -1,27 +1,41 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet } from "react-router-dom";
+import cotestLogo from "../assets/cotest-logo.jpg";
 import { useAuth } from "../hooks/useAuth";
+import "../pages/Workspace.css";
 
 export default function Layout() {
   const { user, signOut } = useAuth();
   return (
-    <div>
-      <header className="topbar">
-        <strong>CoTest</strong>
-        <nav>
-          <NavLink to="/" end>
-            Overview
+    <div className="ws-app">
+      <aside className="ws-sidebar">
+        <Link to="/" className="ws-brand">
+          <img src={cotestLogo} alt="CoTest logo" />
+          <h2>CoTest</h2>
+        </Link>
+
+        <nav className="ws-nav" aria-label="Workspace">
+          <NavLink to="/overview" end>
+            Dashboard
           </NavLink>
+          <NavLink to="/review">Review Queue</NavLink>
           {user?.role === "admin" && <NavLink to="/admin">Admin</NavLink>}
         </nav>
-        <span className="spacer" />
-        <span className="muted">{user?.email}</span>
-        <button type="button" className="btn btn-secondary" onClick={signOut}>
-          Log out
-        </button>
-      </header>
-      <main className="page">
+
+        <div className="ws-sidebar-spacer" />
+
+        <div className="ws-user-box">
+          <span className="ws-user-email" title={user?.email}>
+            {user?.email}
+          </span>
+          <button type="button" className="ws-logout-btn" onClick={signOut}>
+            Log out
+          </button>
+        </div>
+      </aside>
+
+      <div className="ws-content">
         <Outlet />
-      </main>
+      </div>
     </div>
   );
 }

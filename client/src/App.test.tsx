@@ -34,10 +34,30 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("route guard", () => {
-  it("redirects a signed-out visitor to the login page", async () => {
+describe("landing page", () => {
+  it("renders the public landing page at / for signed-out visitors and toggles theme", async () => {
     mockApi(signedOut);
     renderApp("/");
+    expect(await screen.findByRole("heading", { name: "CRAWL. DRAFT." })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Log In" }).getAttribute("href")).toBe("/login");
+
+    const toggle = screen.getByRole("button", { name: "Switch color theme" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("shows Open Dashboard link when signed in", async () => {
+    mockApi({ "GET /api/auth/me": { body: user } });
+    renderApp("/");
+    expect((await screen.findByRole("link", { name: "Open Dashboard" })).getAttribute("href")).toBe("/overview");
+  });
+});
+
+describe("route guard", () => {
+  it("redirects a signed-out visitor from /overview to the login page", async () => {
+    mockApi(signedOut);
+    renderApp("/overview");
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
   });
 
@@ -49,17 +69,44 @@ describe("route guard", () => {
   });
 });
 
+describe("review queue", () => {
+  it("opens a case drawer, approves it, and enables Run Approved", async () => {
+    mockApi({ "GET /api/auth/me": { body: user } });
+    renderApp("/review");
+    expect(await screen.findByRole("heading", { name: "Review & Run" })).toBeTruthy();
+
+    const runButton = screen.getByRole("button", { name: "▷ Run Approved (0)" }) as HTMLButtonElement;
+    expect(runButton.disabled).toBe(true);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "View" })[0]);
+    expect(await screen.findByText("ASSERTION RATIONALE")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "✓ Approve" }));
+    const updatedRun = screen.getByRole("button", { name: "▷ Run Approved (1)" }) as HTMLButtonElement;
+    expect(updatedRun.disabled).toBe(false);
+  });
+
+  it("filters cases by search query", async () => {
+    mockApi({ "GET /api/auth/me": { body: user } });
+    renderApp("/review");
+    await screen.findByRole("heading", { name: "Review & Run" });
+
+    fireEvent.change(screen.getByLabelText("Search cases"), { target: { value: "OAuth" } });
+    expect(screen.getByText("Showing 1 of 5 cases")).toBeTruthy();
+  });
+});
+
 describe("role-aware nav", () => {
   it("hides the Admin link from a user", async () => {
     mockApi({ ...health, "GET /api/auth/me": { body: user } });
-    renderApp("/");
+    renderApp("/overview");
     await screen.findByText("tester@x.com");
     expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
   });
 
   it("shows the Admin link to an admin", async () => {
     mockApi({ ...health, "GET /api/auth/me": { body: admin } });
-    renderApp("/");
+    renderApp("/overview");
     expect(await screen.findByRole("link", { name: "Admin" })).toBeTruthy();
   });
 });
