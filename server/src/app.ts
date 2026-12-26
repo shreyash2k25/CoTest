@@ -6,6 +6,7 @@ import { errorHandler } from "./middleware/error.js";
 import { createAdminRouter } from "./modules/admin/routes.js";
 import { createAuthRouter } from "./modules/auth/routes.js";
 import { createCrawlerRouter } from "./modules/crawler/routes.js";
+import { createGenerationRouter } from "./modules/generation/routes.js";
 
 // Built from a factory so tests can inject a schema-scoped database connection.
 export function createApp(db: Db, options: { allowRegistration?: boolean; allowPrivateCrawl?: boolean } = {}) {
@@ -18,6 +19,7 @@ export function createApp(db: Db, options: { allowRegistration?: boolean; allowP
   });
   app.use("/api/auth", createAuthRouter(db, options.allowRegistration ?? env.ALLOW_REGISTRATION));
   app.use("/api/admin", createAdminRouter(db));
+  app.use("/api/forms", createGenerationRouter(db));
   app.use("/api/crawls", createCrawlerRouter(db, { allowPrivate: options.allowPrivateCrawl ?? env.ALLOW_PRIVATE_CRAWL }));
 
   app.use(errorHandler);

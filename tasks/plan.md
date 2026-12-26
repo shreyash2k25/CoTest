@@ -83,21 +83,21 @@ Rule: a subsystem's code lives only in its `modules/<name>/`. Cross-module calls
 ## Task index (order = build order; detail in `tasks/todo.md`)
 
 ### Phase 0: Foundation
-- [ ] T1 Scaffold + CI + health endpoint
-- [ ] T2 Database + migration runner + users table
-- [ ] T3 Auth API (register/login/logout/me, roles)
-- [ ] T4 Login UI + protected routes
+- [x] T1 Scaffold + CI + health endpoint
+- [x] T2 Database + migration runner + users table
+- [x] T3 Auth API (register/login/logout/me, roles)
+- [x] T4 Login UI + protected routes
 ### Checkpoint A: log in on a CI-green app
 
 ### Phase 1: Crawler
-- [ ] T5 Crawl one URL → forms/fields stored (depth 0, SSRF guard)
-- [ ] T6 Depth-limited same-origin crawl
-- [ ] T7 Field classification fallback chain
-- [ ] T8 Crawl UI
+- [x] T5 Crawl one URL → forms/fields stored (depth 0, SSRF guard)
+- [ ] T6 Depth-limited same-origin crawl (deferred)
+- [x] T7 Field classification fallback chain
+- [ ] T8 Crawl UI (deferred; will be built with T11 as one frontend slice)
 ### Checkpoint B: crawl a real site from the UI
 
 ### Phase 2: Generation
-- [ ] T9 Rule-based generator + test-case contract + validity flag
+- [x] T9 Rule-based generator + test-case contract + validity flag
 - [ ] T10 LLM provider (Groq) + chain-of-thought per-form generation
 - [ ] T11 Generated test list API + UI
 ### Checkpoint C: both generators produce stored, schema-valid cases
