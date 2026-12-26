@@ -12,9 +12,11 @@ export default function Admin() {
   }, []);
 
   return (
-    <>
-      <h1>Admin</h1>
-      <p className="muted">Admin API: {status}</p>
-    </>
+    <main className="ws-main">
+      <div>
+        <h1>Admin</h1>
+        <p className="ws-mono">Admin API: {status}</p>
+      </div>
+    </main>
   );
 }
