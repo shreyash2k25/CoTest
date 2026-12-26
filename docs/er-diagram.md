@@ -8,6 +8,9 @@ erDiagram
   crawls ||--o{ pages : contains
   pages ||--o{ forms : contains
   forms ||--o{ fields : contains
+  forms ||--o{ generation_runs : "generated for"
+  users ||--o{ generation_runs : triggers
+  generation_runs ||--o{ test_cases : produces
 
   users {
     uuid id PK
@@ -62,5 +65,28 @@ erDiagram
     text kind "email, password, number, select, ..."
     jsonb locator "how to find it: label, placeholder, role or css"
     text confidence "high | medium | low"
+  }
+
+  generation_runs {
+    uuid id PK
+    uuid form_id FK
+    uuid user_id FK
+    text method "rule | llm"
+    jsonb skipped "why some cases were not generated"
+    timestamptz created_at
+  }
+  test_cases {
+    uuid id PK
+    uuid run_id FK
+    uuid form_id FK
+    int position
+    text source "rule | llm"
+    text category
+    text description
+    jsonb steps
+    jsonb expected
+    bool valid "metric A"
+    text status "pending | accepted_unchanged | accepted_edited | rejected"
+    timestamptz created_at
   }
 ```

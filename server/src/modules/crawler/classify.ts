@@ -1,3 +1,4 @@
+import type { Locator } from "../../schemas/testCase.js";
 import type { ExtractedField } from "./extract.js";
 
 export type Kind =
@@ -6,11 +7,7 @@ export type Kind =
   | "checkbox" | "radio" | "select" | "textarea" | "submit" | "button";
 
 // Descriptors the executor turns into Playwright calls (see locator.ts). CSS is the last resort.
-export type Locator =
-  | { by: "label"; value: string; exact: true }
-  | { by: "placeholder"; value: string; exact: true }
-  | { by: "role"; role: "button"; name: string; exact: true }
-  | { by: "css"; value: string };
+export type { Locator };
 
 export type Confidence = "high" | "medium" | "low";
 export type Classification = { kind: Kind; locator: Locator | null; confidence: Confidence };

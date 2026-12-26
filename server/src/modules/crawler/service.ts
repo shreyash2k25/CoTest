@@ -3,7 +3,8 @@ import { env } from "../../config/env.js";
 import type { Db } from "../../db/types.js";
 import { HttpError } from "../../errors.js";
 import type { AuthUser } from "../auth/service.js";
-import { classifyForm, type Classification } from "./classify.js";
+import type { Locator } from "../../schemas/testCase.js";
+import { classifyForm, type Classification, type Confidence, type Kind } from "./classify.js";
 import { EXTRACT_FORMS_SCRIPT, type ExtractedField, type ExtractedForm } from "./extract.js";
 import { assertPublicUrl, defaultResolver, type Resolver } from "./ssrf.js";
 
@@ -160,4 +161,47 @@ export async function getCrawl(db: Db, id: string, user: AuthUser) {
       forms: forms.filter((f) => f.pageId === p.id).map((f) => ({ ...f, fields: fields.filter((x) => x.formId === f.id) })),
     })),
   };
+}
+
+export type StoredField = {
+  id: string;
+  position: number;
+  tag: string;
+  type: string | null;
+  name: string | null;
+  label: string | null;
+  value: string | null;
+  required: boolean;
+  minLength: number | null;
+  maxLength: number | null;
+  min: string | null;
+  max: string | null;
+  pattern: string | null;
+  options: { value: string; label: string | null }[] | null;
+  // Null for forms crawled before field classification existed: re-crawl them.
+  kind: Kind | null;
+  locator: Locator | null;
+  confidence: Confidence | null;
+};
+
+export type StoredForm = { id: string; domId: string | null; pageId: string; fields: StoredField[] };
+
+// One form with its fields, if the user owns the crawl it came from (admins can read any).
+export async function getForm(db: Db, formId: string, user: AuthUser): Promise<StoredForm> {
+  const { rows } = await db.query(
+    `select f.id, f.dom_id as "domId", f.page_id as "pageId", c.user_id as "ownerId"
+     from forms f join pages p on p.id = f.page_id join crawls c on c.id = p.crawl_id where f.id = $1`,
+    [formId],
+  );
+  const form = rows[0];
+  if (!form || (form.ownerId !== user.id && user.role !== "admin")) throw new HttpError(404, "Form not found");
+  const fields = (
+    await db.query(
+      `select id, position, tag, type, name, label, value, required, minlength as "minLength", maxlength as "maxLength",
+              min, max, pattern, options, kind, locator, confidence
+       from fields where form_id = $1 order by position`,
+      [formId],
+    )
+  ).rows;
+  return { id: form.id, domId: form.domId, pageId: form.pageId, fields };
 }
