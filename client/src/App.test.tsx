@@ -58,7 +58,8 @@ describe("route guard", () => {
   it("redirects a signed-out visitor from /overview to the login page", async () => {
     mockApi(signedOut);
     renderApp("/overview");
-    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Sign in" })).toBeTruthy();
+    expect(screen.getByText("Pull the cord to hide your password. Access is invite-only.")).toBeTruthy();
   });
 
   it("sends a non-admin away from /admin without calling the admin API", async () => {
@@ -181,29 +182,90 @@ describe("crawl and generate", () => {
 });
 
 describe("review queue", () => {
-  it("opens a case drawer, approves it, and enables Run Approved", async () => {
-    mockApi({ "GET /api/auth/me": { body: user } });
+  const sampleQueue = [
+    {
+      id: "tc-1",
+      runId: "r1",
+      formId: "form-1",
+      formDomId: "login",
+      pageUrl: "http://localhost:5173/demo-forms.html",
+      position: 0,
+      source: "llm",
+      category: "required",
+      description: "Rejects empty email",
+      steps: [{ locator: { by: "label", value: "Email", exact: true }, action: "fill", input: "" }],
+      expected: { type: "validation_error" },
+      valid: true,
+      status: "pending",
+      reviewedAt: null,
+      reviewMs: null,
+      model: "openai/gpt-oss-120b",
+      createdAt: "2026-12-26T00:00:00Z",
+    },
+    {
+      id: "tc-2",
+      runId: "r1",
+      formId: "form-1",
+      formDomId: "profile",
+      pageUrl: "http://localhost:5173/demo-forms.html",
+      position: 1,
+      source: "rule",
+      category: "range",
+      description: "Rejects age below 18",
+      steps: [{ locator: { by: "label", value: "Age", exact: true }, action: "fill", input: "10" }],
+      expected: { type: "validation_error" },
+      valid: true,
+      status: "pending",
+      reviewedAt: null,
+      reviewMs: null,
+      model: null,
+      createdAt: "2026-12-26T00:00:00Z",
+    },
+  ];
+
+  it("loads cases from API, approves one with reviewMs, and enables Run Approved", async () => {
+    const fetchMock = mockApi({
+      "GET /api/auth/me": { body: user },
+      "GET /api/review": { body: { cases: sampleQueue } },
+      "POST /api/review/tc-1/decision": {
+        body: {
+          ...sampleQueue[0],
+          status: "accepted_unchanged",
+          reviewedAt: "2026-12-26T00:01:00Z",
+          reviewMs: 1200,
+        },
+      },
+    });
     renderApp("/review");
-    expect(await screen.findByRole("heading", { name: "Review & Run" })).toBeTruthy();
+    expect(await screen.findByText("Rejects empty email")).toBeTruthy();
 
     const runButton = screen.getByRole("button", { name: "▷ Run Approved (0)" }) as HTMLButtonElement;
     expect(runButton.disabled).toBe(true);
 
     fireEvent.click(screen.getAllByRole("button", { name: "View" })[0]);
-    expect(await screen.findByText("ASSERTION RATIONALE")).toBeTruthy();
+    expect(await screen.findByText("STEPS")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "✓ Approve" }));
-    const updatedRun = screen.getByRole("button", { name: "▷ Run Approved (1)" }) as HTMLButtonElement;
+    const updatedRun = (await screen.findByRole("button", { name: "▷ Run Approved (1)" })) as HTMLButtonElement;
     expect(updatedRun.disabled).toBe(false);
+
+    const decisionCall = fetchMock.mock.calls.find(([url]) => String(url).includes("/api/review/tc-1/decision"));
+    expect(decisionCall).toBeTruthy();
+    const body = JSON.parse(String(decisionCall?.[1]?.body));
+    expect(body.decision).toBe("accept");
+    expect(typeof body.reviewMs).toBe("number");
   });
 
   it("filters cases by search query", async () => {
-    mockApi({ "GET /api/auth/me": { body: user } });
+    mockApi({
+      "GET /api/auth/me": { body: user },
+      "GET /api/review": { body: { cases: sampleQueue } },
+    });
     renderApp("/review");
-    await screen.findByRole("heading", { name: "Review & Run" });
+    await screen.findByText("Rejects empty email");
 
-    fireEvent.change(screen.getByLabelText("Search cases"), { target: { value: "OAuth" } });
-    expect(screen.getByText("Showing 1 of 5 cases")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Search cases"), { target: { value: "age" } });
+    expect(screen.getByText("Showing 1 of 2 cases")).toBeTruthy();
   });
 });
 
@@ -223,6 +285,25 @@ describe("role-aware nav", () => {
 });
 
 describe("login form", () => {
+  it("toggles password visibility when pulling the lamp cord", async () => {
+    mockApi(signedOut);
+    renderApp("/login");
+    const passwordInput = (await screen.findByLabelText("Password")) as HTMLInputElement;
+    const cord = screen.getByRole("button", { name: "Hide password" });
+
+    expect(passwordInput.type).toBe("text");
+    expect(cord.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(cord);
+    expect(passwordInput.type).toBe("password");
+    expect(cord.getAttribute("aria-pressed")).toBe("true");
+    expect(cord.getAttribute("aria-label")).toBe("Show password");
+
+    fireEvent.click(cord);
+    expect(passwordInput.type).toBe("text");
+    expect(cord.getAttribute("aria-pressed")).toBe("false");
+  });
+
   it("validates on the client and does not call the API", async () => {
     const fetchMock = mockApi(signedOut);
     renderApp("/login");
@@ -245,7 +326,7 @@ describe("login form", () => {
     expect(button.disabled).toBe(false);
   });
 
-  it("signs in, lands on Overview, and logs out back to the login page", async () => {
+  it("signs in, lands on Overview, and logs out back to the landing page", async () => {
     mockApi({
       ...signedOut,
       ...health,
@@ -258,6 +339,6 @@ describe("login form", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("heading", { name: "Overview" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Log out" }));
-    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "CRAWL. DRAFT." })).toBeTruthy();
   });
 });

@@ -1,0 +1,210 @@
+.si-page {
+  color-scheme: dark;
+  min-height: 100vh;
+  background: #0b0805;
+  color: #f3eee6;
+  font: 15px/1.5 system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: env(safe-area-inset-top, 0) 0 calc(32px + env(safe-area-inset-bottom, 0));
+  transition: background 0.3s;
+  position: relative;
+  overflow-x: hidden;
+}
+
+.si-page * {
+  box-sizing: border-box;
+}
+
+.si-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 220px,
+    #ffc063e6 0,
+    #e59a3c99 90px,
+    #a86a2455 230px,
+    #5a3a1833 420px,
+    #0000 640px
+  );
+  transition: opacity 0.35s;
+}
+
+.si-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(
+    from -55deg at 50% 156px,
+    #0000 0,
+    #070503f2 28deg,
+    #070503f2 82deg,
+    #0000 110deg,
+    #0000
+  );
+  -webkit-mask: radial-gradient(circle at 50% 156px, #000 90px, #0000 420px);
+  mask: radial-gradient(circle at 50% 156px, #000 90px, #0000 420px);
+}
+
+.si-lamp {
+  position: relative;
+  width: 200px;
+  height: 300px;
+  flex: none;
+}
+
+.si-lamp > svg {
+  display: block;
+  overflow: visible;
+}
+
+.si-glass,
+.si-fil {
+  transition: 0.3s;
+}
+
+.si-fil {
+  filter: drop-shadow(0 0 3px #ffe9a8) drop-shadow(0 0 12px #ffc84a);
+}
+
+.si-glass {
+  filter: drop-shadow(0 0 34px #ffd36bcc);
+}
+
+.si-cord {
+  position: absolute;
+  left: 58px;
+  top: 166px;
+  width: 44px;
+  height: 130px;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  z-index: 2;
+  transition: transform 0.18s;
+  touch-action: manipulation;
+}
+
+.si-cord.si-pull {
+  transform: translateY(16px);
+}
+
+.si-page.si-off {
+  background: #0c0d10;
+}
+
+.si-page.si-off .si-glow {
+  opacity: 0;
+}
+
+.si-page.si-off .si-glass {
+  filter: none;
+  fill: #ffffff06;
+}
+
+.si-page.si-off .si-fil {
+  filter: none;
+  stroke: #5a554c;
+}
+
+.si-brand {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-size: 40px;
+  font-weight: 700;
+  margin: 6px 0 16px;
+  color: #f3eee6;
+  text-decoration: none;
+}
+
+.si-brand img {
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+
+.si-form {
+  position: relative;
+  width: min(370px, calc(100% - 32px));
+  background: #16181ecc;
+  border: 1px solid #ffffff1c;
+  border-radius: 18px;
+  padding: 24px;
+  display: grid;
+  gap: 8px;
+}
+
+.si-form label {
+  margin-top: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: #f3eee6;
+}
+
+.si-form input {
+  background: #0004;
+  border: 1px solid #ffffff1c;
+  border-radius: 10px;
+  color: inherit;
+  font: inherit;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  width: 100%;
+}
+
+.si-form input:hover {
+  border-color: #ffffff38;
+}
+
+.si-form input:focus-visible,
+.si-go:focus-visible,
+.si-cord:focus-visible {
+  outline: 2px solid #96a8f8;
+  outline-offset: 2px;
+}
+
+.si-form input[aria-invalid="true"] {
+  border-color: #f87171;
+}
+
+.si-error {
+  margin: 0 0 6px;
+  color: #fca5a5;
+  font-size: 13px;
+  text-align: left;
+}
+
+.si-go {
+  background: #96a8f8;
+  color: #10142a;
+  border: 0;
+  border-radius: 99px;
+  padding: 11px;
+  font: 700 15px system-ui, sans-serif;
+  cursor: pointer;
+  margin-top: 4px;
+}
+
+.si-go:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.si-go:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.si-hint {
+  position: relative;
+  max-width: 370px;
+  text-align: center;
+  color: #b9ad9b;
+  font-size: 13px;
+  margin: 14px 16px 0;
+}

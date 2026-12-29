@@ -10,7 +10,8 @@ export async function startFixtureServer() {
     const name = (req.url ?? "/").split("?")[0].replace(/^\//, "") || "forms.html";
     if (!/^[\w-]+\.html$/.test(name)) return void res.writeHead(404).end();
     try {
-      res.writeHead(200, { "content-type": "text/html" }).end(await readFile(dir + name));
+      const body = await readFile(dir + name);
+      res.writeHead(200, { "content-type": "text/html" }).end(body);
     } catch {
       res.writeHead(404).end();
     }
