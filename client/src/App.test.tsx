@@ -58,7 +58,8 @@ describe("route guard", () => {
   it("redirects a signed-out visitor from /overview to the login page", async () => {
     mockApi(signedOut);
     renderApp("/overview");
-    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Sign in" })).toBeTruthy();
+    expect(screen.getByText("Pull the cord to hide your password. Access is invite-only.")).toBeTruthy();
   });
 
   it("sends a non-admin away from /admin without calling the admin API", async () => {
@@ -284,6 +285,25 @@ describe("role-aware nav", () => {
 });
 
 describe("login form", () => {
+  it("toggles password visibility when pulling the lamp cord", async () => {
+    mockApi(signedOut);
+    renderApp("/login");
+    const passwordInput = (await screen.findByLabelText("Password")) as HTMLInputElement;
+    const cord = screen.getByRole("button", { name: "Hide password" });
+
+    expect(passwordInput.type).toBe("text");
+    expect(cord.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(cord);
+    expect(passwordInput.type).toBe("password");
+    expect(cord.getAttribute("aria-pressed")).toBe("true");
+    expect(cord.getAttribute("aria-label")).toBe("Show password");
+
+    fireEvent.click(cord);
+    expect(passwordInput.type).toBe("text");
+    expect(cord.getAttribute("aria-pressed")).toBe("false");
+  });
+
   it("validates on the client and does not call the API", async () => {
     const fetchMock = mockApi(signedOut);
     renderApp("/login");
@@ -306,7 +326,7 @@ describe("login form", () => {
     expect(button.disabled).toBe(false);
   });
 
-  it("signs in, lands on Overview, and logs out back to the login page", async () => {
+  it("signs in, lands on Overview, and logs out back to the landing page", async () => {
     mockApi({
       ...signedOut,
       ...health,
@@ -319,6 +339,6 @@ describe("login form", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("heading", { name: "Overview" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Log out" }));
-    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "CRAWL. DRAFT." })).toBeTruthy();
   });
 });

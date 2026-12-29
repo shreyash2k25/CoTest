@@ -1,10 +1,17 @@
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import cotestLogo from "../assets/cotest-logo.jpg";
 import { useAuth } from "../hooks/useAuth";
 import "../pages/Workspace.css";
 
 export default function Layout() {
   const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleSignOut() {
+    navigate("/", { replace: true });
+    await signOut();
+  }
+
   return (
     <div className="ws-app">
       <aside className="ws-sidebar">
@@ -28,7 +35,7 @@ export default function Layout() {
           <span className="ws-user-email" title={user?.email}>
             {user?.email}
           </span>
-          <button type="button" className="ws-logout-btn" onClick={signOut}>
+          <button type="button" className="ws-logout-btn" onClick={handleSignOut}>
             Log out
           </button>
         </div>
